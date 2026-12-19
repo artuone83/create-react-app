@@ -1,0 +1,9 @@
+{
+  "languageSwitcher": {
+    "label": "Language"
+  },
+  "nav": {
+    "home": "Home",
+    "posts": "Posts"
+  }
+}

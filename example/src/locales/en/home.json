@@ -1,0 +1,4 @@
+{
+  "title": "Hello, modern React!",
+  "today": "Today is {{date, datetime(dateStyle: long)}}"
+}

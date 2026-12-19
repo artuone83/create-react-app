@@ -10,3 +10,5 @@ A four-part series on building a React single-page app on a custom stack, follow
 | [Part 4: Multi-language](04-multi-language.md) | i18next with generated types, lazy-loaded translations, plurals, translated validation messages, translation key rules |
 
 All four parts build one example project. Every code sample was checked in it on December 18, 2026.
+
+The finished code is in [`example/`](example/).

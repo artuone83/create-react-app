@@ -1,0 +1,16 @@
+{
+  "editForm": {
+    "errors": {
+      "titleTooLong": "Tytuł może mieć najwyżej {{max}} znaków",
+      "titleTooShort": "Tytuł musi mieć co najmniej {{min}} znaki"
+    },
+    "titleLabel": "Tytuł"
+  },
+  "list": {
+    "count_one": "Wyświetlono {{count}} post",
+    "count_few": "Wyświetlono {{count}} posty",
+    "count_many": "Wyświetlono {{count}} postów",
+    "count_other": "Wyświetlono {{count}} posta",
+    "nextPage": "Następna strona"
+  }
+}

@@ -1,0 +1,5 @@
+dist
+src/routeTree.gen.ts
+package-lock.json
+src/i18n/resources.d.ts
+coverage

@@ -1,0 +1,14 @@
+{
+  "editForm": {
+    "errors": {
+      "titleTooLong": "Title must be at most {{max}} characters",
+      "titleTooShort": "Title must be at least {{min}} characters"
+    },
+    "titleLabel": "Title"
+  },
+  "list": {
+    "count_one": "Showing {{count}} post",
+    "count_other": "Showing {{count}} posts",
+    "nextPage": "Next page"
+  }
+}
