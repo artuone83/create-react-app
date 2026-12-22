@@ -10,12 +10,18 @@ export default interface Resources {
     "today": "Today is {{date, datetime(dateStyle: long)}}"
   },
   "layout": {
+    "densitySwitch": {
+      "compact": "Compact view"
+    },
     "languageSwitcher": {
       "label": "Language"
     },
     "nav": {
       "home": "Home",
       "posts": "Posts"
+    },
+    "toaster": {
+      "dismiss": "Dismiss"
     }
   },
   "posts": {
@@ -29,7 +35,32 @@ export default interface Resources {
     "list": {
       "count_one": "Showing {{count}} post",
       "count_other": "Showing {{count}} posts",
-      "nextPage": "Next page"
+      "empty": "No posts match your search",
+      "hideBody": "Hide post",
+      "nextPage": "Next page",
+      "selectPost": "Select “{{title}}”",
+      "showBody": "Show post"
+    },
+    "selection": {
+      "clear": "Clear selection",
+      "count_one": "{{count}} post selected",
+      "count_other": "{{count}} posts selected",
+      "deleteSelected": "Delete selected",
+      "selectAll": "Select all on this page"
+    },
+    "toasts": {
+      "postSaved": "Post saved",
+      "postsDeleted_one": "{{count}} post deleted",
+      "postsDeleted_other": "{{count}} posts deleted"
+    },
+    "toolbar": {
+      "searchLabel": "Search posts",
+      "sortLabel": "Sort by",
+      "sortOptions": {
+        "newest": "Newest first",
+        "oldest": "Oldest first",
+        "title": "Title A–Z"
+      }
     }
   }
 }

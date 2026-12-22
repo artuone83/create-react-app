@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { api } from '@/api/client'
 import { postDtoSchema, postListDtoSchema } from '@/api/dtos/posts.dto'
 import { API_ROUTES } from '@/api/routes'
-import { POSTS_PAGE_SIZE } from './posts.constants'
+import { POST_SORT_PARAMS, POSTS_PAGE_SIZE } from './posts.constants'
 import type { PostListFilters } from './posts.types'
 
 export const postQueries = {
@@ -15,7 +15,13 @@ export const postQueries = {
         postListDtoSchema.parse(
           await api
             .get(API_ROUTES.posts.list(), {
-              searchParams: { _page: filters.page, _limit: POSTS_PAGE_SIZE },
+              searchParams: {
+                _page: filters.page,
+                _limit: POSTS_PAGE_SIZE,
+                ...POST_SORT_PARAMS[filters.sort],
+                // json-server's full-text search; left out when empty
+                ...(filters.q && { q: filters.q }),
+              },
               signal,
             })
             .json(),

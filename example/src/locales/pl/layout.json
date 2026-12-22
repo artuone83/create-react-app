@@ -1,9 +1,15 @@
 {
+  "densitySwitch": {
+    "compact": "Widok kompaktowy"
+  },
   "languageSwitcher": {
     "label": "Język"
   },
   "nav": {
     "home": "Strona główna",
     "posts": "Posty"
+  },
+  "toaster": {
+    "dismiss": "Zamknij"
   }
 }

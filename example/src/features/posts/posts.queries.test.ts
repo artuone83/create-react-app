@@ -4,6 +4,7 @@ import { API_ROUTES } from '@/api/routes'
 import { apiUrl } from '@/test/apiUrl'
 import { createTestQueryClient } from '@/test/renderWithProviders'
 import { server } from '@/test/server'
+import { POSTS_SEARCH_DEFAULTS } from './posts.constants'
 import { postQueries } from './posts.queries'
 
 describe('postQueries.list', () => {
@@ -16,7 +17,7 @@ describe('postQueries.list', () => {
     const queryClient = createTestQueryClient()
 
     await expect(
-      queryClient.fetchQuery(postQueries.list({ page: 1 })),
+      queryClient.fetchQuery(postQueries.list(POSTS_SEARCH_DEFAULTS)),
     ).rejects.toThrow()
   })
 })

@@ -1,9 +1,15 @@
 {
+  "densitySwitch": {
+    "compact": "Compact view"
+  },
   "languageSwitcher": {
     "label": "Language"
   },
   "nav": {
     "home": "Home",
     "posts": "Posts"
+  },
+  "toaster": {
+    "dismiss": "Dismiss"
   }
 }

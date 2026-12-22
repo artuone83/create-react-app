@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest'
-import { afterAll, afterEach, beforeAll } from 'vitest'
+import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import { i18n } from '@/i18n/i18n'
 import { server } from './server'
+
+// Use __mocks__/zustand.ts: every store resets after each test
+vi.mock('zustand')
 
 beforeAll(async () => {
   // Fail any test that hits an endpoint without a handler

@@ -1,16 +1,16 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { z } from 'zod'
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 import { PostsPage } from '@/features/posts/components/posts-page'
+import { POSTS_SEARCH_DEFAULTS } from '@/features/posts/posts.constants'
 import { postQueries } from '@/features/posts/posts.queries'
+import { postsSearchSchema } from '@/features/posts/posts.schemas'
 import { i18n } from '@/i18n/i18n'
-
-const postsSearchSchema = z.object({
-  page: z.number().int().positive().default(1).catch(1),
-})
 
 export const Route = createFileRoute('/posts')({
   validateSearch: postsSearchSchema,
-  loaderDeps: ({ search }) => ({ page: search.page }),
+  // Keep default values out of the URL
+  search: { middlewares: [stripSearchParams(POSTS_SEARCH_DEFAULTS)] },
+  // Only what the query depends on: toggling `expanded` doesn't re-run the loader
+  loaderDeps: ({ search: { page, q, sort } }) => ({ page, q, sort }),
   // Fetch the posts and the posts translations in parallel, before the
   // component renders (and on link hover)
   loader: async ({ context, deps }) => {

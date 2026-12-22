@@ -11,21 +11,46 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
-// Data access goes through *.queries.ts / *.mutations.ts and hooks/
-const REACT_QUERY_RESTRICTED_PATHS = [
-  {
-    name: '@tanstack/react-query',
-    importNames: [
-      'useQuery',
-      'useSuspenseQuery',
-      'useMutation',
-      'queryOptions',
-      'mutationOptions',
-    ],
-    message:
-      'Use a *.queries.ts / *.mutations.ts factory through a hook in hooks/.',
-  },
-]
+// Import boundaries. In flat config the last block that matches a file decides
+// a rule's options, so each kind of file gets one block with its full list
+const REACT_QUERY_HOOKS = {
+  name: '@tanstack/react-query',
+  importNames: [
+    'useQuery',
+    'useSuspenseQuery',
+    'useMutation',
+    'queryOptions',
+    'mutationOptions',
+  ],
+  message:
+    'Use a *.queries.ts / *.mutations.ts factory through a hook in hooks/.',
+}
+const ZUSTAND = {
+  name: 'zustand',
+  message: 'Zustand belongs in *.store.ts files only.',
+}
+const CREATE_CONTEXT = {
+  name: 'react',
+  importNames: ['createContext'],
+  message: 'Create contexts in *.context.ts files.',
+}
+const I18N_INSTANCE = {
+  name: '@/i18n/i18n',
+  message:
+    'Take `t` as a parameter and build the schema in a use<Component>Schema hook.',
+}
+const STORE_FILES = {
+  group: ['**/*.store'],
+  message: 'Read a store through its hooks in hooks/.',
+}
+
+function restrictImports(files, { paths = [], patterns = [] }, ignores = []) {
+  return {
+    files,
+    ignores,
+    rules: { 'no-restricted-imports': ['error', { paths, patterns }] },
+  }
+}
 
 export default defineConfig([
   globalIgnores([
@@ -74,10 +99,10 @@ export default defineConfig([
         {
           'src/**/*.tsx': 'PASCAL_CASE',
           // EditPostForm.schemas.ts (component) or posts.queries.ts (feature)
-          'src/**/*.@(constants|schemas|types|queries|mutations|dto).ts':
+          'src/**/*.@(constants|schemas|types|queries|mutations|dto|reducer|context|store).ts':
             '[a-zA-Z]*([a-zA-Z0-9])',
           // Everything else is named after its export: useRootLayout.ts, capitalize.ts
-          'src/**/!(*.constants|*.schemas|*.types|*.queries|*.mutations|*.dto).ts':
+          'src/**/!(*.constants|*.schemas|*.types|*.queries|*.mutations|*.dto|*.reducer|*.context|*.store).ts':
             'CAMEL_CASE',
         },
         { ignoreMiddleExtensions: true },
@@ -113,44 +138,33 @@ export default defineConfig([
       'react-refresh/only-export-components': 'off',
     },
   },
-  {
-    // Data access goes through *.queries.ts / *.mutations.ts and hooks/
-    files: ['src/**/*.{ts,tsx}'],
-    ignores: [
-      'src/**/*.queries.ts',
-      'src/**/*.mutations.ts',
-      'src/**/hooks/**',
-      'src/main.tsx',
-      'src/routes/**',
-    ],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { paths: REACT_QUERY_RESTRICTED_PATHS },
-      ],
+  // Components and everything else: no data hooks, no Zustand, no contexts,
+  // no stores
+  restrictImports(
+    ['src/**/*.{ts,tsx}'],
+    {
+      paths: [REACT_QUERY_HOOKS, ZUSTAND, CREATE_CONTEXT],
+      patterns: [STORE_FILES],
     },
-  },
-  {
-    // Schemas get `t` from their hook (use<Component>Schema), never from the
-    // global i18n instance. Repeats the React Query paths above, because a
-    // later block replaces a rule's options for the files it matches
-    files: ['src/**/*.schemas.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            ...REACT_QUERY_RESTRICTED_PATHS,
-            {
-              name: '@/i18n/i18n',
-              message:
-                'Take `t` as a parameter and build the schema in a use<Component>Schema hook.',
-            },
-          ],
-        },
-      ],
-    },
-  },
+    ['src/main.tsx', 'src/**/*.test.{ts,tsx}', 'src/test/**'],
+  ),
+  // Hooks are where data, stores and contexts meet the UI
+  restrictImports(['src/**/hooks/**'], { paths: [ZUSTAND, CREATE_CONTEXT] }),
+  restrictImports(
+    ['src/**/*.queries.ts', 'src/**/*.mutations.ts', 'src/routes/**'],
+    { paths: [ZUSTAND, CREATE_CONTEXT], patterns: [STORE_FILES] },
+  ),
+  restrictImports(['src/**/*.store.ts'], {
+    paths: [REACT_QUERY_HOOKS, CREATE_CONTEXT],
+  }),
+  restrictImports(['src/**/*.context.ts'], {
+    paths: [REACT_QUERY_HOOKS, ZUSTAND],
+    patterns: [STORE_FILES],
+  }),
+  restrictImports(['src/**/*.schemas.ts'], {
+    paths: [REACT_QUERY_HOOKS, ZUSTAND, CREATE_CONTEXT, I18N_INSTANCE],
+    patterns: [STORE_FILES],
+  }),
   // Must be last: turns off rules that conflict with Prettier
   eslintConfigPrettier,
 ])

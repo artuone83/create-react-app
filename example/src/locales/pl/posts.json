@@ -11,6 +11,35 @@
     "count_few": "Wyświetlono {{count}} posty",
     "count_many": "Wyświetlono {{count}} postów",
     "count_other": "Wyświetlono {{count}} posta",
-    "nextPage": "Następna strona"
+    "empty": "Brak postów pasujących do wyszukiwania",
+    "hideBody": "Ukryj post",
+    "nextPage": "Następna strona",
+    "selectPost": "Zaznacz „{{title}}”",
+    "showBody": "Pokaż post"
+  },
+  "selection": {
+    "clear": "Wyczyść zaznaczenie",
+    "count_one": "Zaznaczono {{count}} post",
+    "count_few": "Zaznaczono {{count}} posty",
+    "count_many": "Zaznaczono {{count}} postów",
+    "count_other": "Zaznaczono {{count}} posta",
+    "deleteSelected": "Usuń zaznaczone",
+    "selectAll": "Zaznacz wszystkie na tej stronie"
+  },
+  "toasts": {
+    "postSaved": "Zapisano post",
+    "postsDeleted_one": "Usunięto {{count}} post",
+    "postsDeleted_few": "Usunięto {{count}} posty",
+    "postsDeleted_many": "Usunięto {{count}} postów",
+    "postsDeleted_other": "Usunięto {{count}} posta"
+  },
+  "toolbar": {
+    "searchLabel": "Szukaj postów",
+    "sortLabel": "Sortuj według",
+    "sortOptions": {
+      "newest": "Od najnowszych",
+      "oldest": "Od najstarszych",
+      "title": "Tytuł A–Z"
+    }
   }
 }

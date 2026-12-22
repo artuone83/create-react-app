@@ -2,7 +2,7 @@
 
 December 2026 · Artur
 
-**A four-part series.** Part 1 (this article) sets up the project: Vite, TypeScript, routing, data fetching, styling, linting and formatting. [Part 2: Architecture](02-architecture.md) builds the app’s architecture on top of it: the API layer, query and mutation factories, forms, and the naming conventions that keep it all consistent. [Part 3: Testing](03-testing.md) tests it with Vitest, Testing Library and MSW. [Part 4: Multi-language](04-multi-language.md) translates it with i18next and generated types. All four parts share one example project.
+**A five-part series.** Part 1 (this article) sets up the project: Vite, TypeScript, routing, data fetching, styling, linting and formatting. [Part 2: Architecture](02-architecture.md) builds the app’s architecture on top of it: the API layer, query and mutation factories, forms, and the naming conventions that keep it all consistent. [Part 3: Testing](03-testing.md) tests it with Vitest, Testing Library and MSW. [Part 4: Multi-language](04-multi-language.md) translates it with i18next and generated types. [Part 5: State management](05-state-management.md) decides where each piece of state lives: the URL, useState, useReducer, context, or Zustand. All five parts share one example project.
 
 ## Start with the React team’s advice, then build your own
 
