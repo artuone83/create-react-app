@@ -4,7 +4,7 @@
 
 @README.md
 
-- Work from this folder (`example/`), not the repository root.
+- Work from the folder this file is in, and run every command there.
 - Rules marked **review** have no tool behind them. Check your diff against each one before you say you're done.
 - Run the commands under "Before you finish" and report any that fail.
 - If a request conflicts with a rule, name the rule and ask before breaking it.

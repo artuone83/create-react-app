@@ -1,6 +1,8 @@
-# Example project: developer guide
+# Developer guide
 
-The app built in the [five-part article](../README.md), and the rules for changing it. This guide is for people and AI agents alike: follow it for every change, and cite rules by number in reviews ("breaks C2").
+The rules for building an app on this stack. This guide is for people and AI agents alike: follow it for every change, and cite rules by number in reviews ("breaks C2").
+
+Names in angle brackets are placeholders: `<Component>`, `<feature>` and `<resource>` stand for your own. Names such as `UserCard` are only illustrations. Facts about this particular app are in [About this app](#about-this-app); to reuse the guide in another project, replace that section.
 
 Each rule says what catches a violation:
 
@@ -15,12 +17,11 @@ Each rule says what catches a violation:
 You need Node 22.22.2 or later in the 22 line, 24.15 or later in the 24 line, or 26 and up (jsdom, which runs the tests, sets the limit).
 
 ```bash
-cd example
 npm install
 npm run dev          # http://localhost:5173
 ```
 
-The API is [JSONPlaceholder](https://jsonplaceholder.typicode.com/), set as `VITE_API_URL` in `.env`. It accepts writes but doesn't save them, so a deleted post comes back after a refetch. `.env` is committed and `VITE_` values end up in the browser bundle, so never put a secret there. Put local overrides in `.env.local`, which Git ignores.
+The API address is `VITE_API_URL` in `.env`. That file is committed and `VITE_` values end up in the browser bundle, so never put a secret there. Put local overrides in `.env.local`, which Git ignores.
 
 | Command                             | What it does                                                           |
 | ----------------------------------- | ---------------------------------------------------------------------- |
@@ -37,7 +38,7 @@ The API is [JSONPlaceholder](https://jsonplaceholder.typicode.com/), set as `VIT
 
 ## Before you finish
 
-There is no CI yet, so run all five. Every one must pass:
+Run all five. Every one must pass:
 
 ```bash
 npm run lint
@@ -47,23 +48,23 @@ npm run i18n:check
 npx prettier --check .
 ```
 
-Then read your diff against the **review** rules. Fix the code, not the check: don't disable a lint rule, skip a test or loosen a type to get a pass. If a rule has to change, change this file and the article part in the same commit.
+Then read your diff against the **review** rules. Fix the code, not the check: don't disable a lint rule, skip a test or loosen a type to get a pass. If a rule has to change, change this file in the same commit.
 
 ## Stack
 
 Use what is here before adding a dependency.
 
-| Job                      | Tool                                                                   |
-| ------------------------ | ---------------------------------------------------------------------- |
-| Build, language          | Vite, TypeScript, React 19 with React Compiler                         |
-| Routing and URL state    | TanStack Router                                                        |
-| Server state             | TanStack Query                                                         |
-| HTTP and validation      | ky, Zod 4                                                              |
-| Forms                    | TanStack Form (`react-hook-form` is installed but unused)              |
-| Styling                  | Tailwind CSS v4; `components/ui/` holds simple stand-ins for shadcn/ui |
-| Translations             | i18next, react-i18next, i18next-cli                                    |
-| Client state, rare cases | Zustand                                                                |
-| Tests                    | Vitest, Testing Library, MSW                                           |
+| Job                      | Tool                                           |
+| ------------------------ | ---------------------------------------------- |
+| Build, language          | Vite, TypeScript, React 19 with React Compiler |
+| Routing and URL state    | TanStack Router                                |
+| Server state             | TanStack Query                                 |
+| HTTP and validation      | ky, Zod 4                                      |
+| Forms                    | TanStack Form                                  |
+| Styling                  | Tailwind CSS v4, shadcn/ui                     |
+| Translations             | i18next, react-i18next, i18next-cli            |
+| Client state, rare cases | Zustand                                        |
+| Tests                    | Vitest, Testing Library, MSW                   |
 
 ## Folder map
 
@@ -73,7 +74,7 @@ src/
 ├─ api/                  the server: client.ts, routes.ts, dtos/<resource>.dto.ts
 ├─ components/           components shared by features
 │  ├─ layout/            the app shell
-│  └─ ui/                shadcn/ui-style primitives
+│  └─ ui/                shadcn/ui primitives
 ├─ features/<feature>/   components/, hooks/ and <feature>.<kind>.ts files
 ├─ hooks/                hooks shared by features
 ├─ i18n/                 i18next setup and types
@@ -92,17 +93,17 @@ src/
 
 A file is named after what it exports.
 
-| What                      | Convention                               | Example                                     |
-| ------------------------- | ---------------------------------------- | ------------------------------------------- |
-| Folder                    | kebab-case                               | `edit-post-form/`                           |
-| Component file            | PascalCase                               | `EditPostForm.tsx`                          |
-| Hook file                 | camelCase, starts with `use`             | `usePosts.ts`                               |
-| Utility file              | camelCase, one function, in `utilities/` | `utilities/capitalize.ts`                   |
-| Support file              | `<Component or feature>.<kind>.ts`       | `EditPostForm.types.ts`, `posts.queries.ts` |
-| Test file                 | the tested file's name + `.test`         | `usePosts.test.ts`                          |
-| Exported constant         | CONSTANT_CASE                            | `POSTS_PAGE_SIZE`                           |
-| Query or mutation factory | camelCase                                | `postQueries`, `postMutations`              |
-| Reducer action            | what happened                            | `toggled`, `cleared`                        |
+| What                      | Convention                                             | Example                                 |
+| ------------------------- | ------------------------------------------------------ | --------------------------------------- |
+| Folder                    | kebab-case                                             | `user-card/`                            |
+| Component file            | PascalCase                                             | `UserCard.tsx`                          |
+| Hook file                 | camelCase, starts with `use`                           | `useUserCard.ts`                        |
+| Utility file              | camelCase, one function, in `utilities/`               | `utilities/formatDate.ts`               |
+| Support file              | `<Component or feature>.<kind>.ts`                     | `UserCard.types.ts`, `users.queries.ts` |
+| Test file                 | the tested file's name + `.test`                       | `useUserCard.test.ts`                   |
+| Exported constant         | CONSTANT_CASE                                          | `PAGE_SIZE`                             |
+| Query or mutation factory | camelCase, `<resource>Queries` / `<resource>Mutations` | `userQueries`, `userMutations`          |
+| Reducer action            | what happened                                          | `toggled`, `cleared`                    |
 
 | Kind            | Holds                                                                     |
 | --------------- | ------------------------------------------------------------------------- |
@@ -118,20 +119,20 @@ A file is named after what it exports.
 
 - **N1.** Folder and file names follow the first table. `routes/` follows TanStack Router and `components/ui/` follows shadcn/ui instead. _(lint)_
 - **N2.** Top-level constants in `*.constants.ts` and `src/api/routes.ts` are CONSTANT_CASE. _(lint)_
-- **N3.** Exported constants go in a `*.constants.ts` file. A constant used by one file may stay there, unexported, like `TOAST_DURATION_MS`. _(review)_
-- **N4.** CONSTANT_CASE is for data, camelCase is for behavior. That's why it's `API_ROUTES` but `postQueries`. _(review)_
+- **N3.** Exported constants go in a `*.constants.ts` file. A constant used by one file may stay there, unexported. _(review)_
+- **N4.** CONSTANT_CASE is for data, camelCase is for behavior. So the route table is `API_ROUTES`, but a query factory is `<resource>Queries`. _(review)_
 
 ## Components
 
 Every component has its own folder with at least three files:
 
 ```text
-edit-post-form/
-├─ EditPostForm.tsx       renders: calls useEditPostForm, returns JSX
-├─ useEditPostForm.ts     decides: data, state, handlers, translated labels
-├─ index.ts               export { EditPostForm } from './EditPostForm'
-├─ EditPostForm.types.ts  (and other kinds, only when needed)
-├─ hooks/                 hooks that useEditPostForm calls
+<component>/
+├─ <Component>.tsx        renders: calls use<Component>, returns JSX
+├─ use<Component>.ts      decides: data, state, handlers, translated labels
+├─ index.ts               export { <Component> } from './<Component>'
+├─ <Component>.types.ts   (and other kinds, only when needed)
+├─ hooks/                 hooks that use<Component> calls
 └─ utilities/             plain functions it calls
 ```
 
@@ -140,8 +141,6 @@ edit-post-form/
 - **C3.** The hook returns data and functions, never JSX. _(review)_
 - **C4.** `index.ts` is one line that exports only the component. Import a component through it from outside the folder, never from inside. _(review)_
 - **C5.** Don't write `useMemo` or `useCallback`. React Compiler does it. _(review)_
-
-More: [Part 2: Architecture](../02-architecture.md).
 
 ## API and data
 
@@ -155,61 +154,51 @@ A request goes through these layers: `API_ROUTES` → DTO schema → factory →
 - **D6.** Route loaders warm the cache with `ensureQueryData` and the same factory the hook uses. `loaderDeps` lists only what the query needs. _(review)_
 - **D7.** Handle a rejected `mutateAsync` where the UI starts it, with `.catch(() => undefined)` if the error is already on screen. _(review)_
 
-More: [Part 2: The API layer](../02-architecture.md#the-api-layer).
-
 ## State
 
 Go down the table and stop at the first row that fits:
 
-| State                                                         | Where it lives           | Example                                      |
-| ------------------------------------------------------------- | ------------------------ | -------------------------------------------- |
-| Server data                                                   | TanStack Query           | the posts list                               |
-| Form input                                                    | TanStack Form            | the edit post form                           |
-| Anything the user chose: filters, sorting, paging, UI toggles | URL search params        | `q`, `sort`, `expanded`, `density`           |
-| Temporary, one component                                      | `useState` in its hook   | the search text while typing                 |
-| Temporary, several related actions                            | `useReducer` in its hook | the post selection                           |
-| Shared by a subtree                                           | Context                  | the selection, read by the bar and each item |
-| App-wide, not a user choice, pushed from code                 | Zustand                  | the toast queue                              |
+| State                                                         | Where it lives           | Example                                                 |
+| ------------------------------------------------------------- | ------------------------ | ------------------------------------------------------- |
+| Server data                                                   | TanStack Query           | a list or a record from the API                         |
+| Form input                                                    | TanStack Form            | the fields of an edit form                              |
+| Anything the user chose: filters, sorting, paging, UI toggles | URL search params        | a search text, a sort order, an open panel, a view mode |
+| Temporary, one component                                      | `useState` in its hook   | a search text while it's being typed                    |
+| Temporary, several related actions                            | `useReducer` in its hook | selecting rows: toggle, select all, clear               |
+| Shared by a subtree                                           | Context                  | selected rows, read by a toolbar and each row           |
+| App-wide, not a user choice, pushed from code                 | Zustand                  | a queue of notifications                                |
 
 - **S1.** If the user chose it, it goes in the URL. Validate it with a schema that has `.default()` and `.catch()`, or `.optional().catch(undefined)`, and strip defaults from the URL. _(review)_
-- **S2.** UI toggles navigate with `replace: true`, so Back skips them. Changing a filter or sort resets `page` to 1. _(review)_
+- **S2.** UI toggles navigate with `replace: true`, so Back skips them. Changing a filter or sort goes back to the first page. _(review)_
 - **S3.** Never copy server data into `useState`, context or a store. _(review)_
 - **S4.** Create contexts only in `*.context.ts`. _(lint)_ Split state from dispatch, and read each through a hook that throws outside the provider. _(review)_
 - **S5.** Import Zustand only in `*.store.ts`, and read a store only through hooks in `hooks/`. _(lint)_ Group actions in one `actions` object. _(review)_
 - **S6.** Zustand is the last resort. Say in the pull request why no row above it fits. _(review)_
-
-More: [Part 5: State management](../05-state-management.md).
 
 ## Forms and translations
 
 - **T1.** No text in JSX. The component hook calls `useTranslation` and returns finished strings. _(lint catches hardcoded text; review the rest)_
 - **T2.** Keys nest at most three levels, use camelCase words without numbers or filler (`text`, `msg`), and don't repeat the namespace: `editForm.errors.titleTooShort`. _(test)_
 - **T3.** Keys name the purpose, not the wording, and each place gets its own key. Only truly shared words go in `common`. _(review)_
-- **T4.** Write keys as literals in `t()`, never as built strings. If a constant holds the key, as `NAV_LINKS` does, add it to `preservePatterns` in `i18next.config.ts`. _(review)_
+- **T4.** Write keys as literals in `t()`, never as built strings. If a constant holds the key, for example in a list of menu links, add it to `preservePatterns` in `i18next.config.ts`. _(review)_
 - **T5.** Every key exists in every language. Use `count` for plurals. _(i18n)_ A wrong key or placeholder is a type error. _(types)_
 - **T6.** A schema with messages is a factory, `create<Component>Schema(t)`, built by `hooks/use<Component>Schema.ts`. _(review)_ Schema files never import the `i18n` instance. _(lint)_
 - **T7.** Outside schemas, use the `i18n` instance only where hooks can't run, such as route loaders and pending or error components. _(review)_
 
-`EditPostForm` is the model for a form. No route shows it yet; its tests render it.
-
-More: [Part 4: Multi-language](../04-multi-language.md).
-
 ## Testing
 
 - **Q1.** A test sits next to the file it tests. No `__tests__` folders. _(review)_
-- **Q2.** Put most tests on hooks, with `renderHook`. Use `renderWithProviders` for a component and `renderRoute('/posts?q=x')` when the URL or a loader matters. _(review)_
+- **Q2.** Put most tests on hooks, with `renderHook`. Use `renderWithProviders` for a component and `renderRoute('/<path>?<param>=<value>')` when the URL or a loader matters. _(review)_
 - **Q3.** Fake the network with MSW, not by mocking `api`. A request without a handler fails the test. _(test)_
 - **Q4.** Shared handlers go in `src/test/handlers/<resource>.handlers.ts`. Use `server.use()` for one test's special case, such as a 500. _(review)_
 - **Q5.** Find elements by role or label and act through `user`. _(lint covers part of this)_
 - **Q6.** A bug fix comes with a test that failed before it. _(review)_
 
-More: [Part 3: Testing](../03-testing.md).
-
 ## Recipes
 
 **Add a component**
 
-1. Create `components/<name>/` with the component, its hook and `index.ts`.
+1. Create `components/<component>/` with the component, its hook and `index.ts`.
 2. Put its text in the hook with `t()`, then follow "Add a text".
 3. Test the hook or the component.
 
@@ -224,13 +213,13 @@ More: [Part 3: Testing](../03-testing.md).
 
 1. Create `src/features/<feature>/components/<feature>-page/`.
 2. Add `src/routes/<path>.tsx`, then run `npm run dev` once: the build type-checks before it regenerates the route tree, so a new route fails without this.
-3. If the page has search params, add a schema and defaults, as in `posts.schemas.ts`.
-4. Add the page to `NAV_LINKS` if it belongs in the menu.
+3. If the page has search params, add a schema to `<feature>.schemas.ts` and its defaults to `<feature>.constants.ts`, then use both in the route.
+4. If the page belongs in the menu, add it to the layout's list of links.
 5. For a new namespace, load it in the route's loader and add it to `loadNamespaces` in `src/test/setup.ts`.
 
 **Add a text**
 
-1. Write `t('list.empty', 'No posts yet')` in the hook.
+1. Write `t('<area>.<purpose>', 'English text')` in the hook.
 2. Run `npm run i18n:extract`, then fill in the empty values in the other languages.
 
 **Add a language**
@@ -248,3 +237,23 @@ More: [Part 3: Testing](../03-testing.md).
 - Update the cache in a component hook, or show a toast from a factory (D4).
 - Edit a generated file (F1).
 - Turn off a check to make it pass.
+
+## About this app
+
+This is the finished example from a [five-part article](../README.md). Each part explains the reasons behind a group of rules:
+
+| Rules        | Article part                                          |
+| ------------ | ----------------------------------------------------- |
+| Setup, stack | [Part 1: Setup](../01-setup.md)                       |
+| F, N, C, D   | [Part 2: Architecture](../02-architecture.md)         |
+| Q            | [Part 3: Testing](../03-testing.md)                   |
+| T            | [Part 4: Multi-language](../04-multi-language.md)     |
+| S            | [Part 5: State management](../05-state-management.md) |
+
+- The app is in the `example/` folder of the repository, so run every command there.
+- When a rule changes, update its article part in the same commit too.
+- The API is [JSONPlaceholder](https://jsonplaceholder.typicode.com/). It accepts writes but doesn't save them, so a deleted record comes back after a refetch.
+- There is no CI yet, so the checks run only when you run them.
+- `components/ui/` holds simple stand-ins, not generated shadcn/ui components.
+- `react-hook-form` and `@hookform/resolvers` are installed but unused. New forms use TanStack Form.
+- `src/features/posts/` is the fullest example of these rules. Its edit form isn't on any route yet; only its tests render it.
