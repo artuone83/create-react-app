@@ -4,7 +4,8 @@ import type { EditPostFormProps } from './EditPostForm.types'
 import { useEditPostForm } from './useEditPostForm'
 
 export function EditPostForm(props: EditPostFormProps) {
-  const { form, handleSubmit, error, labels } = useEditPostForm(props)
+  const { form, handleSubmit, isPending, error, labels } =
+    useEditPostForm(props)
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -33,13 +34,9 @@ export function EditPostForm(props: EditPostFormProps) {
           {error.message}
         </p>
       )}
-      <form.Subscribe selector={(state) => state.isSubmitting}>
-        {(isSubmitting) => (
-          <Button type="submit" disabled={isSubmitting}>
-            {labels.save}
-          </Button>
-        )}
-      </form.Subscribe>
+      <Button type="submit" disabled={isPending}>
+        {labels.save}
+      </Button>
     </form>
   )
 }

@@ -577,7 +577,64 @@ export function PostsPage() {
 
 `usePostsPage` returns `selectionKey: JSON.stringify(filters)`. When the page, search or sort changes, the key changes, React remounts the provider, and the reducer starts empty again. A selection of posts that are no longer on screen would be a trap, and a key resets it without a single effect.
 
-The selection bar composes the context with a mutation hook. Deleting is server state, so it goes through `postMutations.delete()` as in Part 2:
+The selection bar composes the context with a mutation hook. Deleting is server state, so it goes through a factory as in Part 2. JSONPlaceholder has no bulk endpoint, so `postMutations.deleteMany()` sends the deletes together and refreshes the list once, instead of once per post:
+
+```ts
+// src/features/posts/posts.mutations.ts (addition)
+// JSONPlaceholder has no bulk endpoint: send the deletes together, then
+// refresh the lists once instead of once per post
+deleteMany: () =>
+  mutationOptions({
+    mutationKey: ['posts', 'deleteMany'],
+    mutationFn: async (ids: readonly number[]) => {
+      await Promise.all(
+        ids.map((id) => api.delete(API_ROUTES.posts.detail(id))),
+      )
+      return ids
+    },
+    onSuccess: (ids, _vars, _ctx, { client }) => {
+      for (const id of ids) {
+        client.removeQueries({ queryKey: postQueries.detail(id).queryKey })
+      }
+      return client.invalidateQueries({ queryKey: postQueries.lists() })
+    },
+  }),
+```
+
+The thin hook calls `mutate`, as Part 2’s rule says, and lets its caller react to success:
+
+```ts
+// src/features/posts/components/post-selection-bar/hooks/useDeletePosts.ts
+import { useMutation } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { postMutations } from '@/features/posts/posts.mutations'
+import { useToastActions } from '@/hooks/useToastActions'
+
+interface DeletePostsOptions {
+  onDeleted?: () => void
+}
+
+export function useDeletePosts() {
+  const { t } = useTranslation('posts')
+  const { show } = useToastActions()
+  // One mutation for the whole selection; cache updates come from the factory
+  const mutation = useMutation(postMutations.deleteMany())
+
+  const deletePosts = (
+    ids: readonly number[],
+    { onDeleted }: DeletePostsOptions = {},
+  ) =>
+    mutation.mutate(ids, {
+      onSuccess: () => {
+        // UI side effects belong in the hook
+        show(t('toasts.postsDeleted', { count: ids.length }))
+        onDeleted?.()
+      },
+    })
+
+  return { deletePosts, isPending: mutation.isPending }
+}
+```
 
 ```ts
 // src/features/posts/components/post-selection-bar/usePostSelectionBar.ts
@@ -593,17 +650,19 @@ export function usePostSelectionBar({ visibleIds }: PostSelectionBarProps) {
   const dispatch = usePostSelectionDispatch()
   const { deletePosts, isPending } = useDeletePosts()
 
-  const handleDelete = async () => {
-    await deletePosts(selectedIds).catch(() => undefined)
-    dispatch({ type: 'cleared' })
-  }
+  // Clear only after a successful delete: if it fails, the posts stay
+  // selected so the user can try again
+  const handleDelete = () =>
+    deletePosts(selectedIds, {
+      onDeleted: () => dispatch({ type: 'cleared' }),
+    })
 
   return {
     hasSelection: selectedIds.length > 0,
     isPending,
     selectAll: () => dispatch({ type: 'allSelected', ids: visibleIds }),
     clear: () => dispatch({ type: 'cleared' }),
-    handleDelete: () => void handleDelete(),
+    handleDelete,
     labels: {
       count: t('selection.count', { count: selectedIds.length }),
       selectAll: t('selection.selectAll'),
@@ -745,13 +804,17 @@ export function useUpdatePost() {
   // Cache updates come from the factory
   const mutation = useMutation(postMutations.update())
 
-  const updatePost = async (variables: UpdatePostVariables) => {
-    const updated = await mutation.mutateAsync(variables)
-    // UI side effects belong here: redirect, toast, analytics
-    show(t('toasts.postSaved'))
-    await navigate({ to: '/posts' })
-    return updated
-  }
+  // mutate, not mutateAsync: React Query handles a failed save (it shows up
+  // through `error`), and these callbacks are skipped if the form is gone
+  const updatePost = (variables: UpdatePostVariables) =>
+    mutation.mutate(variables, {
+      // UI side effects belong here: they run after the factory's onSuccess,
+      // so the cache is already fresh when the list opens
+      onSuccess: () => {
+        show(t('toasts.postSaved'))
+        void navigate({ to: '/posts' })
+      },
+    })
 
   return { updatePost, isPending: mutation.isPending, error: mutation.error }
 }
@@ -1069,5 +1132,6 @@ The rules this part adds:
 - Zustand: [Documentation](https://zustand.docs.pmnd.rs/), [Testing guide](https://zustand.docs.pmnd.rs/learn/guides/testing) (the store-reset mock)
 - TkDodo: [Working with Zustand](https://tkdodo.eu/blog/working-with-zustand), [React Query as a State Manager](https://tkdodo.eu/blog/react-query-as-a-state-manager)
 - JSONPlaceholder: [guide](https://jsonplaceholder.typicode.com/guide/) (the `q`, `_sort` and `_order` parameters come from json-server; the test environment can’t reach the live API, so the MSW handler mimics them)
+- TanStack Query: [Mutations guide](https://tanstack.com/query/latest/docs/framework/react/guides/mutations) (callbacks on `mutate` skip unmounted components); TkDodo: [Mastering Mutations in React Query](https://tkdodo.eu/blog/mastering-mutations-in-react-query) (`mutate` by default, toasts and redirects in its callbacks)
 
-*Verified on December 22, 2026 in the example project with Zustand 5.1, TanStack Router 1.171 and React 19.3: `tsc`, ESLint (including deliberate violations of every new rule), `i18next-cli lint`, Prettier, the build, `i18n:check` and 34 tests pass.*
+*Verified on December 22, 2026 in the example project with Zustand 5.1, TanStack Router 1.171 and React 19.3: `tsc`, ESLint (including deliberate violations of every new rule), `i18next-cli lint`, Prettier, the build, `i18n:check` and 35 tests pass.*

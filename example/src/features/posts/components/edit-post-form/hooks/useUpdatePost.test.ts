@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { postQueries } from '@/features/posts/posts.queries'
 import {
@@ -22,11 +22,13 @@ describe('useUpdatePost', () => {
       wrapper: createWrapper(queryClient),
     })
 
-    await act(() => result.current.updatePost({ id: 1, title: 'Renamed' }))
+    act(() => result.current.updatePost({ id: 1, title: 'Renamed' }))
 
+    // mutate returns nothing: wait for the redirect, which comes after the
+    // factory has updated the cache
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/posts' }))
     expect(
       queryClient.getQueryData(postQueries.detail(1).queryKey)?.title,
     ).toBe('Renamed')
-    expect(navigate).toHaveBeenCalledWith({ to: '/posts' })
   })
 })

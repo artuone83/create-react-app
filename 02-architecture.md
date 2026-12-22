@@ -625,12 +625,13 @@ export function useUpdatePost() {
   // Cache updates come from the factory
   const mutation = useMutation(postMutations.update())
 
-  const updatePost = async (variables: UpdatePostVariables) => {
-    const updated = await mutation.mutateAsync(variables)
-    // UI side effects belong here: redirect, toast, analytics
-    await navigate({ to: '/posts' })
-    return updated
-  }
+  // mutate, not mutateAsync: React Query handles a failed save (it shows up
+  // through `error`), and these callbacks are skipped if the form is gone
+  const updatePost = (variables: UpdatePostVariables) =>
+    mutation.mutate(variables, {
+      // UI side effects belong here: redirect, toast, analytics
+      onSuccess: () => void navigate({ to: '/posts' }),
+    })
 
   return { updatePost, isPending: mutation.isPending, error: mutation.error }
 }
@@ -638,7 +639,34 @@ export function useUpdatePost() {
 
 `useCreatePost` and `useDeletePost` follow the same shape: `useMutation(postMutations.create())` plus whatever the screen needs afterwards. Don’t spread a factory into `useMutation` and pass your own `onSuccess`; that replaces the factory’s cache logic instead of adding to it.
 
-`mutateAsync` resolves only after the factory’s `onSuccess` has finished, so the redirect happens once the cache is fresh.
+Callbacks passed to `mutate` run after the factory’s `onSuccess`, and React Query waits for the promise that `onSuccess` returns. So the redirect happens once the cache is fresh.
+
+### mutate or mutateAsync
+
+**Rule: call `mutate`. Use `mutateAsync` only when you need the promise.** This follows the TanStack Query maintainer’s advice in [Mastering Mutations in React Query](https://tkdodo.eu/blog/mastering-mutations-in-react-query) and the [Mutations guide](https://tanstack.com/query/latest/docs/framework/react/guides/mutations):
+
+- `mutate` returns nothing. React Query catches a failed request itself, and the failure reaches the screen through `error`.
+- `mutateAsync` returns a promise that rejects when the request fails. Every caller must catch it, or the failure ends as an unhandled promise rejection.
+- Callbacks passed to `mutate` don’t run if the component unmounts first. That is what you want for a redirect or a toast after the user has left the screen. Callbacks in the factory always run, which is why the cache logic lives there.
+
+`mutateAsync` is for the cases where a promise is the point: waiting for several mutations together, or one mutation that needs another’s result. Catch the rejection where the call starts. A lint rule flags every `mutateAsync`, so each use carries a comment that says why:
+
+```js
+// eslint.config.js
+{
+  files: ['src/**/*.{ts,tsx}'],
+  rules: {
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector: "MemberExpression[property.name='mutateAsync']",
+        message:
+          'Use mutate with onSuccess/onError callbacks. mutateAsync only when you need the promise (several mutations awaited together, or one needs another\'s result): add `// eslint-disable-next-line no-restricted-syntax -- <why>`.',
+      },
+    ],
+  },
+},
+```
 
 If a second component needs `useUpdatePost` with the same behaviour, move the hook up to `src/features/posts/hooks/`. The factory already lives at feature level.
 
@@ -693,14 +721,14 @@ import type { EditPostFormProps } from './EditPostForm.types'
 import { useUpdatePost } from './hooks/useUpdatePost'
 
 export function useEditPostForm({ post }: EditPostFormProps) {
-  const { updatePost, error } = useUpdatePost()
+  const { updatePost, isPending, error } = useUpdatePost()
 
   const form = useForm({
     defaultValues: { title: post.title },
     validators: { onChange: editPostFormSchema },
-    onSubmit: async ({ value }) => {
-      await updatePost({ id: post.id, ...value }).catch(() => undefined)
-    },
+    // mutate returns at once, so the form's isSubmitting would end at once
+    // too: the Save button follows the mutation's isPending instead
+    onSubmit: ({ value }) => updatePost({ id: post.id, ...value }),
   })
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -708,7 +736,7 @@ export function useEditPostForm({ post }: EditPostFormProps) {
     void form.handleSubmit()
   }
 
-  return { form, handleSubmit, error }
+  return { form, handleSubmit, isPending, error }
 }
 ```
 
@@ -721,7 +749,7 @@ import type { EditPostFormProps } from './EditPostForm.types'
 import { useEditPostForm } from './useEditPostForm'
 
 export function EditPostForm(props: EditPostFormProps) {
-  const { form, handleSubmit, error } = useEditPostForm(props)
+  const { form, handleSubmit, isPending, error } = useEditPostForm(props)
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -750,13 +778,9 @@ export function EditPostForm(props: EditPostFormProps) {
           {error.message}
         </p>
       )}
-      <form.Subscribe selector={(state) => state.isSubmitting}>
-        {(isSubmitting) => (
-          <Button type="submit" disabled={isSubmitting}>
-            Save
-          </Button>
-        )}
-      </form.Subscribe>
+      <Button type="submit" disabled={isPending}>
+        Save
+      </Button>
     </form>
   )
 }
@@ -776,28 +800,29 @@ import type { EditPostFormProps, EditPostFormValues } from './EditPostForm.types
 import { useUpdatePost } from './hooks/useUpdatePost'
 
 export function useEditPostForm({ post }: EditPostFormProps) {
-  const { updatePost, error } = useUpdatePost()
+  const { updatePost, isPending, error } = useUpdatePost()
   const { register, handleSubmit, formState } = useForm<EditPostFormValues>({
     resolver: zodResolver(editPostFormSchema),
     defaultValues: { title: post.title },
   })
 
   const onSubmit = handleSubmit((values) =>
-    updatePost({ id: post.id, ...values }).catch(() => undefined),
+    updatePost({ id: post.id, ...values }),
   )
 
-  return { register, onSubmit, formState, error }
+  return { register, onSubmit, formState, isPending, error }
 }
 
 // In EditPostForm.tsx:
 // <form onSubmit={(e) => void onSubmit(e)}>
 //   <Input id="title" {...register('title')} aria-invalid={!!formState.errors.title} />
 //   {formState.errors.title && <p role="alert">{formState.errors.title.message}</p>}
+//   <Button type="submit" disabled={isPending}>Save</Button>
 ```
 
 The `void` wrappers around the submit handlers are there for typescript-eslint’s `no-misused-promises` rule, which flags a promise-returning function passed to `onSubmit`.
 
-The `.catch(() => undefined)` in both hooks is deliberate. A failed save already reaches the screen through `error`, but `mutateAsync` still rejects, and neither form library catches a rejection from your submit handler. Without the catch, every failed save also ends as an unhandled promise rejection. The component test in Part 3 found exactly this bug.
+Neither hook catches anything. `updatePost` calls `mutate`, so a failed save never becomes a rejected promise: it reaches the screen through `error`, and the form stays open. The Save button reads `isPending` from the mutation rather than the form’s own submitting state, because a submit handler that calls `mutate` returns at once. An earlier version used `mutateAsync` and needed a `.catch(() => undefined)` in both hooks; the component test in Part 3 caught the unhandled rejection it caused.
 
 ## Wrap-up
 
@@ -881,5 +906,6 @@ Run `npm run typecheck && npm run lint && npm run build` and you should see a cl
 - TanStack Query: [mutationOptions reference](https://tanstack.com/query/latest/docs/framework/react/reference/mutationOptions), [useMutation reference](https://tanstack.com/query/latest/docs/framework/react/reference/useMutation) (`onSuccess` context with `client`); ESLint: [no-restricted-imports](https://eslint.org/docs/latest/rules/no-restricted-imports)
 - DTO validation: Zod, [Basic usage](https://zod.dev/basics) (`parse` and `z.infer`)
 - Where API code lives: Feature-Sliced Design, [Handling API requests](https://feature-sliced.design/docs/guides/examples/api-requests)
+- [Mastering Mutations in React Query](https://tkdodo.eu/blog/mastering-mutations-in-react-query) (TkDodo: prefer `mutate`; which callbacks go where); [TanStack Query: Mutations guide](https://tanstack.com/query/latest/docs/framework/react/guides/mutations) (callbacks on `mutate`, `mutateAsync`)
 
 All code in this part was built, type-checked, linted and tested in the example project on 18 December 2026.

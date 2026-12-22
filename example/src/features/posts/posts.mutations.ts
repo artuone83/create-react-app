@@ -53,4 +53,22 @@ export const postMutations = {
         return client.invalidateQueries({ queryKey: postQueries.lists() })
       },
     }),
+  // JSONPlaceholder has no bulk endpoint: send the deletes together, then
+  // refresh the lists once instead of once per post
+  deleteMany: () =>
+    mutationOptions({
+      mutationKey: ['posts', 'deleteMany'],
+      mutationFn: async (ids: readonly number[]) => {
+        await Promise.all(
+          ids.map((id) => api.delete(API_ROUTES.posts.detail(id))),
+        )
+        return ids
+      },
+      onSuccess: (ids, _vars, _ctx, { client }) => {
+        for (const id of ids) {
+          client.removeQueries({ queryKey: postQueries.detail(id).queryKey })
+        }
+        return client.invalidateQueries({ queryKey: postQueries.lists() })
+      },
+    }),
 }

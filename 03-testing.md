@@ -258,7 +258,7 @@ A mutation hook test checks both halves of the rule from Part 2: the factory upd
 
 ```ts
 // edit-post-form/hooks/useUpdatePost.test.ts
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { postQueries } from '@/features/posts/posts.queries'
 import {
@@ -282,12 +282,14 @@ describe('useUpdatePost', () => {
       wrapper: createWrapper(queryClient),
     })
 
-    await act(() => result.current.updatePost({ id: 1, title: 'Renamed' }))
+    act(() => result.current.updatePost({ id: 1, title: 'Renamed' }))
 
+    // mutate returns nothing: wait for the redirect, which comes after the
+    // factory has updated the cache
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/posts' }))
     expect(
       queryClient.getQueryData(postQueries.detail(1).queryKey)?.title,
     ).toBe('Renamed')
-    expect(navigate).toHaveBeenCalledWith({ to: '/posts' })
   })
 })
 ```
@@ -360,7 +362,7 @@ describe('EditPostForm', () => {
 })
 ```
 
-**The test that found a bug.** The first version of the third test passed but Vitest still reported an error: an unhandled promise rejection from the failed save. `mutateAsync` rejects when the request fails, and TanStack Form doesn’t catch a rejection from `onSubmit`. The error message was on screen, so a manual check would never have noticed. The fix in `useEditPostForm` is one `.catch(() => undefined)`, since the error already reaches the UI through `error`; Part 2 now shows it. This is the kind of bug the MSW-plus-real-client setup is good at finding: nothing was mocked away, so the real promise chain ran.
+**The test that found a bug.** When `useUpdatePost` used `mutateAsync`, this test passed but Vitest still reported an unhandled promise rejection from the failed save. `mutateAsync` rejects when the request fails, and TanStack Form doesn’t catch a rejection from `onSubmit`. The error message was on screen, so a manual check would never have noticed. The fix was to call `mutate` instead: React Query handles the failure itself and shows it through `error`, so no promise is left to reject. [Part 2: Architecture](02-architecture.md) explains the rule, and lint now flags `mutateAsync`. This is the kind of bug the MSW-plus-real-client setup is good at finding: nothing was mocked away, so the real promise chain ran.
 
 ## Lint rules for tests
 
@@ -444,7 +446,7 @@ src/
 - Testing Library: [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/), [API: renderHook and cleanup](https://testing-library.com/docs/react-testing-library/api/), [user-event](https://testing-library.com/docs/user-event/intro/), [jest-dom](https://github.com/testing-library/jest-dom) (Vitest entry point)
 - MSW: [Documentation](https://mswjs.io/docs/), [Node.js integration](https://mswjs.io/docs/integrations/node); `onUnhandledFrame` checked in the msw 3.0.11 package source (`SharedOptions`)
 - TanStack Query: [Testing guide](https://tanstack.com/query/latest/docs/framework/react/guides/testing) (fresh client per test, retries off)
-- TkDodo: [Testing React Query](https://tkdodo.eu/blog/testing-react-query)
+- TkDodo: [Testing React Query](https://tkdodo.eu/blog/testing-react-query), [Mastering Mutations in React Query](https://tkdodo.eu/blog/mastering-mutations-in-react-query) (why `mutate` avoids unhandled rejections)
 - ESLint: [@vitest/eslint-plugin](https://github.com/vitest-dev/eslint-plugin-vitest), [eslint-plugin-testing-library](https://github.com/testing-library/eslint-plugin-testing-library)
 
 All code in this part was run in the example project on 18 December 2026: 8 tests in 5 files pass, and type-check, lint and build are clean.

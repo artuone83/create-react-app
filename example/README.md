@@ -149,10 +149,11 @@ A request goes through these layers: `API_ROUTES` → DTO schema → factory →
 - **D1.** Paths live in `src/api/routes.ts`, without a leading slash. Requests go through `api` from `src/api/client.ts`. _(review)_
 - **D2.** Parse every response body with a DTO schema in `queryFn` or `mutationFn`, and parse request bodies before sending them. _(review)_
 - **D3.** Only `*.queries.ts` and `*.mutations.ts` call `queryOptions` and `mutationOptions`. Only hooks in a `hooks/` folder call `useSuspenseQuery`, `useQuery` or `useMutation`. _(lint bans all of them everywhere except factories, `routes/` and `hooks/`; review the rest)_
-- **D4.** Cache updates go in the mutation factory. Toasts and redirects go in the hook that wraps it. _(review)_
+- **D4.** Cache updates go in the mutation factory. Toasts and redirects go in the hook that wraps it, as callbacks passed to `mutate`, so they skip a screen the user has left. _(review)_
 - **D5.** A query key contains everything the request depends on, and nothing else. _(review)_
 - **D6.** Route loaders warm the cache with `ensureQueryData` and the same factory the hook uses. `loaderDeps` lists only what the query needs. _(review)_
-- **D7.** Handle a rejected `mutateAsync` where the UI starts it, with `.catch(() => undefined)` if the error is already on screen. _(review)_
+- **D7.** Call `mutate`, not `mutateAsync`. React Query handles a failed request and shows it through `error`; no `.catch` needed. _(lint flags every `mutateAsync`)_
+- **D8.** Use `mutateAsync` only when you need the promise: several mutations awaited together, or one that needs another's result. Catch the rejection where the call starts, and give the reason in the `eslint-disable-next-line no-restricted-syntax -- <why>` comment. Several writes from one action are one mutation whose `mutationFn` sends them together. _(review)_
 
 ## State
 
@@ -235,6 +236,7 @@ Go down the table and stop at the first row that fits:
 - Copy query data into state (S3).
 - Export a second thing from a component's `index.ts` (C4).
 - Update the cache in a component hook, or show a toast from a factory (D4).
+- Use `mutateAsync` and `.catch` where `mutate` would do (D7).
 - Edit a generated file (F1).
 - Turn off a check to make it pass.
 

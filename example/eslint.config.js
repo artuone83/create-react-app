@@ -165,6 +165,22 @@ export default defineConfig([
     paths: [REACT_QUERY_HOOKS, ZUSTAND, CREATE_CONTEXT, I18N_INSTANCE],
     patterns: [STORE_FILES],
   }),
+  // mutate by default: React Query handles its errors, and callbacks passed
+  // to it skip unmounted screens. mutateAsync only when you need the promise;
+  // say why in the disable comment
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[property.name='mutateAsync']",
+          message:
+            "Use mutate with onSuccess/onError callbacks. mutateAsync only when you need the promise (several mutations awaited together, or one needs another's result): add `// eslint-disable-next-line no-restricted-syntax -- <why>`.",
+        },
+      ],
+    },
+  },
   // Must be last: turns off rules that conflict with Prettier
   eslintConfigPrettier,
 ])

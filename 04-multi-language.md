@@ -661,16 +661,14 @@ import { useUpdatePost } from './hooks/useUpdatePost'
 export function useEditPostForm({ post }: EditPostFormProps) {
   const { t } = useTranslation(['posts', 'common'])
   const schema = useEditPostFormSchema()
-  const { updatePost, error } = useUpdatePost()
+  const { updatePost, isPending, error } = useUpdatePost()
 
   const form = useForm({
     defaultValues: { title: post.title },
     validators: { onChange: schema },
-    onSubmit: async ({ value }) => {
-      // A failed save shows up through `error`; don't let it escape as an
-      // unhandled rejection
-      await updatePost({ id: post.id, ...value }).catch(() => undefined)
-    },
+    // mutate returns at once, so the form's isSubmitting would end at once
+    // too: the Save button follows the mutation's isPending instead
+    onSubmit: ({ value }) => updatePost({ id: post.id, ...value }),
   })
 
   // A new schema means a new language: re-run validation so messages already
@@ -687,6 +685,7 @@ export function useEditPostForm({ post }: EditPostFormProps) {
   return {
     form,
     handleSubmit,
+    isPending,
     error,
     labels: {
       title: t('editForm.titleLabel'),
@@ -711,7 +710,7 @@ import { useUpdatePost } from './hooks/useUpdatePost'
 
 export function useEditPostForm({ post }: EditPostFormProps) {
   const schema = useEditPostFormSchema()
-  const { updatePost, error } = useUpdatePost()
+  const { updatePost, isPending, error } = useUpdatePost()
   const form = useForm<EditPostFormValues>({
     resolver: zodResolver(schema),
     defaultValues: { title: post.title },
@@ -727,13 +726,14 @@ export function useEditPostForm({ post }: EditPostFormProps) {
   }, [schema, form])
 
   const onSubmit = form.handleSubmit((values) =>
-    updatePost({ id: post.id, ...values }).catch(() => undefined),
+    updatePost({ id: post.id, ...values }),
   )
 
   return {
     register: form.register,
     onSubmit,
     formState: form.formState,
+    isPending,
     error,
   }
 }

@@ -12,13 +12,17 @@ export function useUpdatePost() {
   // Cache updates come from the factory
   const mutation = useMutation(postMutations.update())
 
-  const updatePost = async (variables: UpdatePostVariables) => {
-    const updated = await mutation.mutateAsync(variables)
-    // UI side effects belong here: redirect, toast, analytics
-    show(t('toasts.postSaved'))
-    await navigate({ to: '/posts' })
-    return updated
-  }
+  // mutate, not mutateAsync: React Query handles a failed save (it shows up
+  // through `error`), and these callbacks are skipped if the form is gone
+  const updatePost = (variables: UpdatePostVariables) =>
+    mutation.mutate(variables, {
+      // UI side effects belong here: they run after the factory's onSuccess,
+      // so the cache is already fresh when the list opens
+      onSuccess: () => {
+        show(t('toasts.postSaved'))
+        void navigate({ to: '/posts' })
+      },
+    })
 
   return { updatePost, isPending: mutation.isPending, error: mutation.error }
 }

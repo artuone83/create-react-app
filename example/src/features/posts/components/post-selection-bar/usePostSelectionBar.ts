@@ -10,17 +10,19 @@ export function usePostSelectionBar({ visibleIds }: PostSelectionBarProps) {
   const dispatch = usePostSelectionDispatch()
   const { deletePosts, isPending } = useDeletePosts()
 
-  const handleDelete = async () => {
-    await deletePosts(selectedIds).catch(() => undefined)
-    dispatch({ type: 'cleared' })
-  }
+  // Clear only after a successful delete: if it fails, the posts stay
+  // selected so the user can try again
+  const handleDelete = () =>
+    deletePosts(selectedIds, {
+      onDeleted: () => dispatch({ type: 'cleared' }),
+    })
 
   return {
     hasSelection: selectedIds.length > 0,
     isPending,
     selectAll: () => dispatch({ type: 'allSelected', ids: visibleIds }),
     clear: () => dispatch({ type: 'cleared' }),
-    handleDelete: () => void handleDelete(),
+    handleDelete,
     labels: {
       count: t('selection.count', { count: selectedIds.length }),
       selectAll: t('selection.selectAll'),
