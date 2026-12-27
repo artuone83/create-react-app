@@ -1,0 +1,2 @@
+# Conventional Commits (rules G5 to G7 in README.md)
+cd example && npx --no -- commitlint --edit "$1"

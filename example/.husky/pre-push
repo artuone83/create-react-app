@@ -1,0 +1,18 @@
+# Conventional Branch (rules G1 to G3 in README.md)
+pattern='^(feature|bugfix|hotfix|release|chore)/[a-z0-9]+([.-][a-z0-9]+)*$'
+
+# Git passes one line per pushed ref: local ref, local id, remote ref, remote id
+while read -r local_ref _ remote_ref _; do
+  [ "$local_ref" = "(delete)" ] && continue
+  case "$remote_ref" in
+    refs/heads/main) continue ;;
+    refs/heads/*) branch="${remote_ref#refs/heads/}" ;;
+    *) continue ;;
+  esac
+  if ! echo "$branch" | grep -Eq "$pattern"; then
+    echo "Branch name \"$branch\" breaks rule G1 or G2. Use <type>/<description>,"
+    echo "for example feature/user-search. Types: feature, bugfix, hotfix, release, chore."
+    echo "Rename it with: git branch -m <type>/<description>"
+    exit 1
+  fi
+done

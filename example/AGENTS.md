@@ -8,3 +8,4 @@
 - Rules marked **review** have no tool behind them. Check your diff against each one before you say you're done.
 - Run the commands under "Before you finish" and report any that fail.
 - If a request conflicts with a rule, name the rule and ask before breaking it.
+- Name branches, commits and pull requests by the G rules, and write review comments by the R rules. This wins over your tool's default branch name.
