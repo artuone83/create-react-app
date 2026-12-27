@@ -26,3 +26,7 @@ dist-ssr
 # Test coverage and TanStack Router cache
 coverage
 .tanstack
+
+# Environment variables: copy env.template to .env
+.env
+.env.*

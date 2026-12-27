@@ -19,20 +19,27 @@ Versions used here: Vitest 5.1, MSW 3.0, Testing Library React 16.3, user-event 
 Add a `test` block to `vite.config.ts` and import `defineConfig` from `vitest/config` instead of `vite`, so the block is typed:
 
 ```ts
+import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 
-export default defineConfig({
-  // plugins and resolve.alias stay as they are
-  test: {
-    environment: 'jsdom',
-    // Lets Testing Library clean up the DOM after each test by itself
-    globals: true,
-    setupFiles: ['./src/test/setup.ts'],
-    coverage: {
-      include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/test/**', 'src/routeTree.gen.ts', 'src/main.tsx'],
+export default defineConfig(({ mode, isPreview }) => {
+  // the VITE_API_URL check from Part 2 stays as it is
+
+  return {
+    // plugins and resolve.alias stay as they are
+    test: {
+      environment: 'jsdom',
+      // Fixed here so tests don't depend on anyone's .env
+      env: { VITE_API_URL: 'https://jsonplaceholder.typicode.com/' },
+      // Lets Testing Library clean up the DOM after each test by itself
+      globals: true,
+      setupFiles: ['./src/test/setup.ts'],
+      coverage: {
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: ['src/test/**', 'src/routeTree.gen.ts', 'src/main.tsx'],
+      },
     },
-  },
+  }
 })
 ```
 
@@ -66,7 +73,7 @@ src/test/
 
 [MSW](https://mswjs.io) intercepts requests at the network level. The app’s real ky client, `API_ROUTES`, the DTO parsing and the query factories all run in tests; only the server is fake. That is why we don’t mock `fetch` or the factories.
 
-Handlers mirror `src/api/dtos/`: one file per resource. They reuse `API_ROUTES` for the paths, and `apiUrl` resolves a path against `VITE_API_URL` exactly as ky’s `baseUrl` does, so a handler can’t drift from the real request. Vitest loads `.env` like Vite does, so the base URL is the same one the app uses.
+Handlers mirror `src/api/dtos/`: one file per resource. They reuse `API_ROUTES` for the paths, and `apiUrl` resolves a path against `VITE_API_URL` exactly as ky’s `baseUrl` does, so a handler can’t drift from the real request. The base URL comes from `test.env` in `vite.config.ts`. Git ignores `.env`, so without that value the tests would fail on a fresh clone.
 
 ```ts
 // src/test/apiUrl.ts
@@ -441,7 +448,7 @@ src/
 
 ## Sources
 
-- Vitest: [Getting started](https://vitest.dev/guide/), [Configuring Vitest](https://vitest.dev/config/), [Mocking modules](https://vitest.dev/guide/mocking/modules) (`vi.mock`), [vi API](https://vitest.dev/api/vi) (`vi.hoisted`), [Coverage](https://vitest.dev/guide/coverage)
+- Vitest: [Getting started](https://vitest.dev/guide/), [Configuring Vitest](https://vitest.dev/config/), [Mocking modules](https://vitest.dev/guide/mocking/modules) (`vi.mock`), [vi API](https://vitest.dev/api/vi) (`vi.hoisted`), [Coverage](https://vitest.dev/guide/coverage), [Features](https://vitest.dev/guide/features) (environment variables)
 - Vite docs, [Getting started](https://vite.dev/guide/) (Vitest as the Vite-native test runner)
 - Testing Library: [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/), [API: renderHook and cleanup](https://testing-library.com/docs/react-testing-library/api/), [user-event](https://testing-library.com/docs/user-event/intro/), [jest-dom](https://github.com/testing-library/jest-dom) (Vitest entry point)
 - MSW: [Documentation](https://mswjs.io/docs/), [Node.js integration](https://mswjs.io/docs/integrations/node); `onUnhandledFrame` checked in the msw 3.0.11 package source (`SharedOptions`)

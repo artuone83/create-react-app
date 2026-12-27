@@ -219,10 +219,37 @@ export const api = ky.create({
 
 Setting `retry: 0` matters. ky retries failed requests by default, and so does TanStack Query (three times). Leaving both on would multiply the attempts for every failing call. The `beforeRequest` hook is the place for auth headers; replace the `localStorage` lookup with however your app stores tokens.
 
-The base URL comes from an environment variable. Put it in `.env`:
+The base URL comes from an environment variable. Commit a template, `env.template`, that lists every variable:
 
 ```
 VITE_API_URL=https://jsonplaceholder.typicode.com/
+```
+
+Keep the real files out of Git by adding them to `.gitignore`:
+
+```
+.env
+.env.*
+```
+
+Each developer then copies the template once with `cp env.template .env`. Vite never loads `env.template` itself. The [version in the example](example/env.template) also explains which files Vite reads for dev and build, and which one wins. A CI build has no `.env`, so set the variable in its shell.
+
+A build without the variable would pass and ship an app with no API address. Make `vite.config.ts` stop instead:
+
+```ts
+import { defineConfig, loadEnv } from 'vite'
+
+export default defineConfig(({ mode, isPreview }) => {
+  // Without this, a build with no .env passes but ships an app with no API address
+  const needsEnv = mode !== 'test' && !isPreview
+  if (needsEnv && !loadEnv(mode, import.meta.dirname).VITE_API_URL) {
+    throw new Error('VITE_API_URL is missing. Copy env.template to .env')
+  }
+
+  return {
+    // plugins and resolve.alias stay as they are
+  }
+})
 ```
 
 Then give it a type in `src/env.d.ts`, so it is typed as a string instead of `any`:
@@ -881,7 +908,8 @@ my-app/
 │  ├─ env.d.ts                           # types for import.meta.env
 │  ├─ index.css                          # Tailwind + theme variables
 │  └─ main.tsx                           # QueryClient + router
-├─ .env                                  # VITE_API_URL
+├─ .env                                  # your copy of env.template, not in Git
+├─ env.template                          # lists every variable, committed
 ├─ components.json
 ├─ eslint.config.js
 ├─ .prettierrc
@@ -904,8 +932,9 @@ Run `npm run typecheck && npm run lint && npm run build` and you should see a cl
 - Component + hook pattern: React docs, [Reusing Logic with Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks); TanStack Router, [Code splitting guide](https://tanstack.com/router/latest/docs/framework/react/guide/code-splitting) (`getRouteApi`)
 - Barrel files: TkDodo, [Please Stop Using Barrel Files](https://tkdodo.eu/blog/please-stop-using-barrel-files)
 - TanStack Query: [mutationOptions reference](https://tanstack.com/query/latest/docs/framework/react/reference/mutationOptions), [useMutation reference](https://tanstack.com/query/latest/docs/framework/react/reference/useMutation) (`onSuccess` context with `client`); ESLint: [no-restricted-imports](https://eslint.org/docs/latest/rules/no-restricted-imports)
+- Environment variables: Vite, [Env variables and modes](https://vite.dev/guide/env-and-mode) and [Configuring Vite](https://vite.dev/config/) (`loadEnv`)
 - DTO validation: Zod, [Basic usage](https://zod.dev/basics) (`parse` and `z.infer`)
 - Where API code lives: Feature-Sliced Design, [Handling API requests](https://feature-sliced.design/docs/guides/examples/api-requests)
 - [Mastering Mutations in React Query](https://tkdodo.eu/blog/mastering-mutations-in-react-query) (TkDodo: prefer `mutate`; which callbacks go where); [TanStack Query: Mutations guide](https://tanstack.com/query/latest/docs/framework/react/guides/mutations) (callbacks on `mutate`, `mutateAsync`)
 
-All code in this part was built, type-checked, linted and tested in the example project on 18 December 2026.
+All code in this part was built, type-checked, linted and tested in the example project on 18 December 2026. The environment variable setup was added and checked on 27 December 2026.

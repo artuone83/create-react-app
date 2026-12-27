@@ -19,10 +19,13 @@ You need Node 22.22.2 or later in the 22 line, 24.15 or later in the 24 line, or
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173
+cp env.template .env   # once per clone
+npm run dev            # http://localhost:5173
 ```
 
-The API address is `VITE_API_URL` in `.env`. That file is committed and `VITE_` values end up in the browser bundle, so never put a secret there. Put local overrides in `.env.local`, which Git ignores.
+Git ignores `.env` and every `.env.*` file. [`env.template`](env.template) is the committed copy: it lists every variable and explains which files Vite reads for dev and build, and which one wins. When you add a variable, add it there and to `src/env.d.ts` in the same commit. `VITE_` values end up in the browser bundle, so never put a secret in one.
+
+`npm run dev` and `npm run build` stop with an error if `VITE_API_URL` is missing. Tests don't read it from `.env`: their value is fixed under `test.env` in `vite.config.ts`.
 
 | Command                             | What it does                                                           |
 | ----------------------------------- | ---------------------------------------------------------------------- |
@@ -313,11 +316,12 @@ Move it to use<Component>, so the component only renders.
 
 ## Resources
 
-The published standards and documentation behind the G and R rules. When you add a rule based on a source, list it here.
+The published standards and documentation behind the environment setup and the G and R rules. When you add a rule based on a source, list it here.
 
 - **Branches:** [Conventional Branch](https://conventionalbranch.org/), the naming standard, including the AI agent prefixes G3 leaves out.
 - **Commits:** [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), the message format. [commitlint's conventional config](https://github.com/conventional-changelog/commitlint/tree/master/@commitlint/config-conventional), the types and limits the hook checks.
 - **Reviews:** [Conventional Comments](https://conventionalcomments.org/), the labels and decorations, and its [communication guide](https://conventionalcomments.org/communication/). Google's [standard of code review](https://google.github.io/eng-practices/review/reviewer/standard.html) and [how to write review comments](https://google.github.io/eng-practices/review/reviewer/comments.html).
+- **Environment variables:** Vite's [env variables and modes](https://vite.dev/guide/env-and-mode), the files, their priority and the `VITE_` prefix, and [configuring Vite](https://vite.dev/config/), for `loadEnv`. Vitest's [features guide](https://vitest.dev/guide/features), how tests load env variables.
 - **Git hooks:** [husky](https://typicode.github.io/husky/get-started.html), which runs the checks in `.husky/`.
 
 ## About this app
