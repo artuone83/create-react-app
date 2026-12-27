@@ -23,7 +23,7 @@ cp env.template .env   # once per clone
 npm run dev            # http://localhost:5173
 ```
 
-Git ignores `.env` and every `.env.*` file. [`env.template`](env.template) is the committed copy: it lists every variable and explains which files Vite reads for dev and build, and which one wins. When you add a variable, add it there and to `src/env.d.ts` in the same commit. `VITE_` values end up in the browser bundle, so never put a secret in one.
+Git ignores `.env` and every `.env.*` file. [`env.template`](env.template) is the committed copy: it lists every variable and explains which files Vite reads for dev and build, and which one wins. When you add a variable, add it there and to `src/env.d.ts` in the same commit. `VITE_` values end up in the browser bundle, so never put a secret in one. `env.template` also explains where a secret key goes instead.
 
 `npm run dev` and `npm run build` stop with an error if `VITE_API_URL` is missing. Tests don't read it from `.env`: their value is fixed under `test.env` in `vite.config.ts`.
 
@@ -321,7 +321,7 @@ The published standards and documentation behind the environment setup and the G
 - **Branches:** [Conventional Branch](https://conventionalbranch.org/), the naming standard, including the AI agent prefixes G3 leaves out.
 - **Commits:** [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), the message format. [commitlint's conventional config](https://github.com/conventional-changelog/commitlint/tree/master/@commitlint/config-conventional), the types and limits the hook checks.
 - **Reviews:** [Conventional Comments](https://conventionalcomments.org/), the labels and decorations, and its [communication guide](https://conventionalcomments.org/communication/). Google's [standard of code review](https://google.github.io/eng-practices/review/reviewer/standard.html) and [how to write review comments](https://google.github.io/eng-practices/review/reviewer/comments.html).
-- **Environment variables:** Vite's [env variables and modes](https://vite.dev/guide/env-and-mode), the files, their priority and the `VITE_` prefix, and [configuring Vite](https://vite.dev/config/), for `loadEnv`. Vitest's [features guide](https://vitest.dev/guide/features), how tests load env variables.
+- **Environment variables:** Vite's [env variables and modes](https://vite.dev/guide/env-and-mode), the files, their priority and the `VITE_` prefix, and [configuring Vite](https://vite.dev/config/), for `loadEnv`, and [server options](https://vite.dev/config/server-options), for `server.proxy`. Vitest's [features guide](https://vitest.dev/guide/features), how tests load env variables.
 - **Git hooks:** [husky](https://typicode.github.io/husky/get-started.html), which runs the checks in `.husky/`.
 
 ## About this app
