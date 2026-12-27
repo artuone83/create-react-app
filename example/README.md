@@ -10,6 +10,7 @@ Each rule says what catches a violation:
 - **types**: `npm run build` fails.
 - **test**: `npm run test:run` fails.
 - **i18n**: `npm run i18n:check` fails.
+- **hook**: a Git hook rejects the commit or push. `npm install` sets the hooks up.
 - **review**: no tool catches it. Check it yourself.
 
 ## Start the app
@@ -195,7 +196,77 @@ Go down the table and stop at the first row that fits:
 - **Q5.** Find elements by role or label and act through `user`. _(lint covers part of this)_
 - **Q6.** A bug fix comes with a test that failed before it. _(review)_
 
+## Git and review
+
+**Branches** follow [Conventional Branch](https://conventionalbranch.org/).
+
+| Branch type | For                                          |
+| ----------- | -------------------------------------------- |
+| `feature/`  | Something new                                |
+| `bugfix/`   | A bug fix                                    |
+| `hotfix/`   | An urgent fix for what is live               |
+| `release/`  | Preparing a release: `release/v1.2.0`        |
+| `chore/`    | Everything else: docs, dependencies, tooling |
+
+- **G1.** Name a branch `<type>/<description>`, with a type from the table: `feature/user-search`. _(hook)_
+- **G2.** Use lowercase letters and numbers, single hyphens between words, and dots only in versions. _(hook)_ If there is a ticket, put its number first: `feature/proj-123-user-search`. _(review)_
+- **G3.** AI agents use the same types, not `claude/`, `ai/` or another tool's name. The type says what the work is, not who did it. _(hook)_
+- **G4.** Work on a branch and merge through a pull request. Don't commit straight to `main`. _(review)_
+
+**Commits** follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<scope>): <description>`.
+
+| Commit type   | For                                                       |
+| ------------- | --------------------------------------------------------- |
+| `feat`        | A new feature                                             |
+| `fix`         | A bug fix                                                 |
+| `docs`        | Documentation only                                        |
+| `refactor`    | A code change that neither fixes a bug nor adds a feature |
+| `perf`        | A performance improvement                                 |
+| `test`        | Adding or correcting tests                                |
+| `style`       | Formatting only                                           |
+| `build`, `ci` | Build tools and dependencies, CI setup                    |
+| `chore`       | Other work that doesn't touch the app or its tests        |
+| `revert`      | Undoing an earlier commit                                 |
+
+- **G5.** Start with a type from the table. _(hook)_ The scope is optional; use the feature's folder name: `feat(users): add search`. _(review)_
+- **G6.** Start the description in lowercase and don't end it with a period. Keep every line within 100 characters. _(hook)_ One commit does one type of work; if two types fit, split it. _(review)_
+- **G7.** Mark a breaking change with `!` before the colon or a `BREAKING CHANGE:` footer. Write pull request titles in the commit format too, so a squash merge keeps it. _(review)_
+
+**Review comments** follow [Conventional Comments](https://conventionalcomments.org/): `<label> (<decoration>): <subject>`, then the reason.
+
+| Label        | For                                                       |
+| ------------ | --------------------------------------------------------- |
+| `praise`     | Something done well. Leave at least one if you mean it    |
+| `issue`      | A specific problem. Suggest a fix with it                 |
+| `suggestion` | A proposed improvement, and why it's better               |
+| `todo`       | A small change that is needed                             |
+| `question`   | A possible concern you aren't sure about                  |
+| `chore`      | A task to finish before merging, such as a checklist step |
+| `nitpick`    | A matter of taste. Never blocks                           |
+| `thought`    | An idea for later. Never blocks                           |
+| `note`       | Something to be aware of. Never blocks                    |
+
+```text
+issue (blocking): this component calls useState (C2)
+
+Move it to use<Component>, so the component only renders.
+```
+
+- **R1.** Start every review comment with a label from the table. _(review)_
+- **R2.** Mark every `issue` and `suggestion` as `(blocking)` or `(non-blocking)`. _(review)_
+- **R3.** Cite the rule a change breaks, by number. _(review)_
+- **R4.** Say how to resolve the comment, group similar ones, and write about the code, not the person. _(review)_
+- **R5.** Approve once the change clearly improves the code, even if it isn't perfect. Only blocking comments hold up a merge. _(review)_
+
 ## Recipes
+
+**Start and finish a change**
+
+1. Branch from an up-to-date `main`: `git switch -c feature/<description>`.
+2. Commit in small steps, each with one type (G5, G6).
+3. Run the checks under "Before you finish".
+4. Push, and open a pull request with a title in the commit format (G7).
+5. Resolve every blocking comment, then merge.
 
 **Add a component**
 
@@ -238,7 +309,16 @@ Go down the table and stop at the first row that fits:
 - Update the cache in a component hook, or show a toast from a factory (D4).
 - Use `mutateAsync` and `.catch` where `mutate` would do (D7).
 - Edit a generated file (F1).
-- Turn off a check to make it pass.
+- Turn off a check to make it pass, or skip a Git hook with `--no-verify`.
+
+## Resources
+
+The published standards and documentation behind the G and R rules. When you add a rule based on a source, list it here.
+
+- **Branches:** [Conventional Branch](https://conventionalbranch.org/), the naming standard, including the AI agent prefixes G3 leaves out.
+- **Commits:** [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), the message format. [commitlint's conventional config](https://github.com/conventional-changelog/commitlint/tree/master/@commitlint/config-conventional), the types and limits the hook checks.
+- **Reviews:** [Conventional Comments](https://conventionalcomments.org/), the labels and decorations, and its [communication guide](https://conventionalcomments.org/communication/). Google's [standard of code review](https://google.github.io/eng-practices/review/reviewer/standard.html) and [how to write review comments](https://google.github.io/eng-practices/review/reviewer/comments.html).
+- **Git hooks:** [husky](https://typicode.github.io/husky/get-started.html), which runs the checks in `.husky/`.
 
 ## About this app
 
@@ -252,7 +332,11 @@ This is the finished example from a [five-part article](../README.md). Each part
 | T            | [Part 4: Multi-language](../04-multi-language.md)     |
 | S            | [Part 5: State management](../05-state-management.md) |
 
+G and R have no article part. Their sources are under [Resources](#resources).
+
 - The app is in the `example/` folder of the repository, so run every command there.
+- The Git hooks are in `example/.husky/`, one level below the repository root, so the `prepare` script and `commit-msg` name the `example` folder. Drop it if the app is at the root.
+- Commits made before the G rules don't follow them. Leave the history as it is.
 - When a rule changes, update its article part in the same commit too.
 - The API is [JSONPlaceholder](https://jsonplaceholder.typicode.com/). It accepts writes but doesn't save them, so a deleted record comes back after a refetch.
 - There is no CI yet, so the checks run only when you run them.

@@ -13,7 +13,8 @@
     "test:coverage": "vitest run --coverage",
     "i18n:extract": "i18next-cli extract --with-types",
     "i18n:types": "i18next-cli types",
-    "i18n:check": "i18next-cli extract --ci --dry-run && i18next-cli types --ci && i18next-cli status"
+    "i18n:check": "i18next-cli extract --ci --dry-run && i18next-cli types --ci && i18next-cli status",
+    "prepare": "cd .. && husky example/.husky"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",
@@ -37,6 +38,8 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.19",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
     "@rolldown/plugin-babel": "^0.3.2",
     "@tanstack/eslint-plugin-query": "^5.108.7",
@@ -60,6 +63,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "eslint-plugin-testing-library": "^7.16.3",
     "globals": "^17.15.0",
+    "husky": "^9.1.7",
     "i18next-cli": "^1.99.1",
     "jsdom": "^31.3.0",
     "msw": "^3.0.11",
